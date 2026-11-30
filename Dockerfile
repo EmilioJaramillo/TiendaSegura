@@ -21,7 +21,9 @@ WORKDIR /app
 RUN useradd --system --uid 10001 --no-create-home appuser
 
 COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+# Se actualizan pip y setuptools: la imagen base trae setuptools 70.3.0, que Trivy
+# reportó con CVE-2025-47273 (HIGH, path traversal). Se corrige en 78.1.1.
+RUN pip install --upgrade pip "setuptools>=78.1.1" && pip install -r requirements.txt
 
 COPY app.py .
 RUN mkdir -p /app/data && chown -R appuser:appuser /app
