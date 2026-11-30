@@ -1,0 +1,51 @@
+# Infraestructura DevSecOps: Jenkins + Prometheus + Grafana
+# Uso (desde la carpeta infra):  docker compose up -d --build
+name: devsecops
+services:
+  jenkins:
+    build: ./jenkins
+    container_name: jenkins
+    user: root                      # necesario para usar /var/run/docker.sock en Docker Desktop
+    ports: ["8080:8080"]
+    environment:
+      JENKINS_ADMIN_USER: admin
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:-CambiaEsto.2026}
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [devsecops]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    networks: [devsecops]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-CambiaEsto.2026}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks: [devsecops]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+networks:
+  devsecops:
+    name: devsecops
+
+volumes:
+  jenkins_home:
+  grafana_data:

@@ -1,0 +1,27 @@
+# Gestión automática de dependencias (IL 3.3)
+# Dependabot revisa requirements.txt y la imagen base del Dockerfile y abre
+# Pull Requests con versiones parchadas. Jenkins (Multibranch) construye cada
+# rama "dependabot/..." y ejecuta SAST, SCA, pruebas y Trivy antes del merge.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "08:00"
+      timezone: "America/Santiago"
+    open-pull-requests-limit: 15
+    labels: ["dependencias", "seguridad"]
+    commit-message:
+      prefix: "deps(pip)"
+    groups:
+      dependencias-python:
+        patterns: ["*"]
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencias", "docker"]
+    commit-message:
+      prefix: "deps(docker)"

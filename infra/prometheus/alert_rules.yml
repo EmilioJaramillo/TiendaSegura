@@ -1,0 +1,35 @@
+# Reglas de detección de incidentes de seguridad en producción
+groups:
+  - name: tiendasegura-seguridad
+    rules:
+      - alert: TiendaSeguraCaida
+        expr: up{job="tiendasegura"} == 0
+        for: 30s
+        labels: { severidad: critica }
+        annotations: { resumen: "La aplicación no responde (posible DoS o caída)" }
+
+      - alert: FuerzaBrutaLogin
+        expr: increase(tiendasegura_login_fallido_total[1m]) > 5
+        labels: { severidad: alta }
+        annotations: { resumen: "Más de 5 logins fallidos por minuto (fuerza bruta)" }
+
+      - alert: EscaneoOFuzzing
+        expr: sum(rate(flask_http_request_total{status=~"4.."}[1m])) > 1
+        for: 15s
+        labels: { severidad: media }
+        annotations: { resumen: "Alta tasa de respuestas 4xx (escaneo / fuzzing)" }
+
+      - alert: ErroresServidor5xx
+        expr: sum(rate(flask_http_request_total{status=~"5.."}[1m])) > 0.1
+        labels: { severidad: alta }
+        annotations: { resumen: "Errores 5xx: posible explotación o fallo de la app" }
+
+      - alert: AccesoEndpointsSensibles
+        expr: sum(increase(flask_http_request_duration_seconds_count{path=~"/admin.*|/api/pagos.*|/diagnostico|/factura|/preferencias"}[1m])) > 5
+        labels: { severidad: alta }
+        annotations: { resumen: "Accesos repetidos a endpoints sensibles" }
+
+      - alert: EventosSeguridadBloqueados
+        expr: sum by (tipo) (increase(tiendasegura_eventos_seguridad_total[1m])) > 0
+        labels: { severidad: media }
+        annotations: { resumen: "La app bloqueó ataques de tipo {{ $labels.tipo }}" }
