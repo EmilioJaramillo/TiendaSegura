@@ -27,7 +27,8 @@ pipeline {
 
     environment {
         APP_NAME = 'tiendasegura'
-        IMAGE    = "tiendasegura:${env.BUILD_NUMBER}"
+        // Tag único por rama + build: las ramas de Dependabot no pisan la imagen de main
+        IMAGE    = "tiendasegura:${(env.BRANCH_NAME ?: 'main').replaceAll('[^A-Za-z0-9_.-]', '-')}-${env.BUILD_NUMBER}"
         RED      = 'devsecops'
         TARGET   = 'http://tiendasegura:5000'
     }
@@ -110,7 +111,8 @@ pipeline {
                     docker build \
                       --label git_commit=$GIT_COMMIT \
                       --label jenkins_build=$BUILD_NUMBER \
-                      -t $IMAGE -t tiendasegura:latest .
+                      -t $IMAGE .
+                    if [ "${BRANCH_NAME:-main}" = "main" ]; then docker tag $IMAGE tiendasegura:latest; fi
                     docker image inspect $IMAGE --format "Imagen: {{.Id}}" >> reports/trazabilidad_commit.txt
                 '''
             }
