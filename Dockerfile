@@ -1,5 +1,5 @@
 # Imagen de producción de TiendaSegura (endurecida)
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.title="TiendaSegura" \
       org.opencontainers.image.description="OCY1102 EP3 - DevSecOps"
